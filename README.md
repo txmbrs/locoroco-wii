@@ -2,6 +2,9 @@
 
 A fan-made for testing purpose port of the of LocoRoco for Wii. Game data is generated locally by a converter using your own copy of LocoRoco for PSP. This repository does not contain a game image or any extracted game assets.
 
+<img width="783" height="461" alt="image" src="https://github.com/user-attachments/assets/ef1334dc-55f9-4128-b8b7-19e32c716c44" />
+
+
 ## Installation
 
 1. Download the converter package from the Releases section and extract it on Windows.
