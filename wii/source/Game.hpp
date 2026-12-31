@@ -49,6 +49,8 @@ private:
     float m_mergeFlash = 0.0f;
     int m_callVariation = 0;
     float m_splitCooldown = 0.0f;
+    float m_restartHoldTime = 0.0f;
+    bool m_restartTriggered = false;
     float m_goalTimer = 0.0f;
     int m_musicTier = 1;
 

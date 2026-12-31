@@ -120,7 +120,7 @@ void Update(float dt) {
 
     // 5. Pause & Restart & Exit
     s_state.pausePressed = (wDown & WPAD_BUTTON_PLUS) || (gcDown & PAD_BUTTON_START);
-    s_state.restartPressed = (wDown & WPAD_BUTTON_MINUS) || (gcDown & PAD_TRIGGER_Z);
+    s_state.restartHeld = (wHeld & WPAD_BUTTON_MINUS) || (gcHeld & PAD_TRIGGER_Z);
     s_state.exitPressed = (wDown & WPAD_BUTTON_HOME);
 }
 
