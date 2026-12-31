@@ -42,6 +42,7 @@ private:
     struct SplitBurst {
         std::vector<LocoData::Vec2> outline;
         LocoData::Vec2 origin{};
+        std::vector<LocoData::Vec2> targets;
         float age=0.0f;
     };
     std::vector<SplitBurst> m_splitBursts;

@@ -347,9 +347,9 @@ void Loco::Draw(float singing) {
     }
     float splitScale=1.0f;
     if(m_splitMorphDuration>0){
-        float t=std::clamp((m_nativeClock-m_splitMorphStart)/m_splitMorphDuration,0.0f,1.0f);
+        float t=std::clamp((m_nativeClock-m_splitMorphStart-.10f)/m_splitMorphDuration,0.0f,1.0f);
         float eased=t*t*(3.0f-2.0f*t);
-        splitScale=.08f+.92f*eased;
+        splitScale=.04f+.96f*eased;
         for(auto& p:points){
             p.x=m_splitOrigin.x+(p.x-m_splitOrigin.x)*splitScale;
             p.y=m_splitOrigin.y+(p.y-m_splitOrigin.y)*splitScale;
