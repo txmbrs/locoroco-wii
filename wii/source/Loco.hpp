@@ -30,6 +30,7 @@ public:
     float GetPhysicalRadius() const { return CollisionRadius(m_size) * m_spawnScale; }
     std::vector<LocoData::Vec2> GetOutline() const;
     void AnimateFromOutline(std::vector<LocoData::Vec2> outline, const LocoData::Vec2& center, float faceScale, float skinRadius = 0.0f);
+    void AnimateSplitFrom(const LocoData::Vec2& origin,float duration=.28f);
     bool SetSize(int size);
     bool IsTouching(const Loco& other) const;
     bool IsTouchingBody(const b2Body* body) const;
@@ -93,6 +94,8 @@ private:
     float m_growthDelay = 1.0f;
     float m_growthVisualScale = 1.0f;
     float m_spawnScale = 1.0f;
+    float m_splitMorphStart=0,m_splitMorphDuration=0;
+    LocoData::Vec2 m_splitOrigin{};
     float m_mergeMorphTime = 0.0f;
     float m_mergeStartFaceScale = 1.0f;
     float m_mergeStartSkinRadius = 0.0f;

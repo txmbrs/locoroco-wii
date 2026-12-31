@@ -164,7 +164,7 @@ void Game::Update(float dt) {
     m_mergeEffect=std::max(0.0f,m_mergeEffect-dt);
     m_mergeFlash=std::max(0.0f,m_mergeFlash-dt);
     if(input.mergeHold && m_locos.size()>1 && m_splitCooldown<=0.0f) {
-        if(m_mergeEffect<=0.0f)m_mergeFlash=1.0f;
+        if(m_mergeEffect<=0.0f)m_mergeFlash=.08f;
         m_mergeEffect=.25f;
         m_callCooldown-=dt;
         if(m_callCooldown<=0.0f) {
@@ -384,6 +384,7 @@ void Game::SplitLocos(bool intoWind) {
         loco->DestroyPhysics();
         for (const auto& position : positions) {
             auto mini = std::make_unique<Loco>(m_world.get(), position.x, position.y, 1, m_level.get(),intoWind?.6f:1.0f);
+            mini->AnimateSplitFrom(origin);
             mini->ApplyImpulse(velocity.x, velocity.y);
             mini->OpenMouth(0.5f);
             newLocos.push_back(std::move(mini));
