@@ -198,6 +198,15 @@ void Level::DrawTerrain(){DrawNativePieces(1);}
 void Level::DrawMasks(){DrawNativePieces(2);}
 void Level::DrawForeground(){DrawNativePieces(2);}
 void Level::DrawItems(){
+    // The exported PSP fruit meshes have degenerate world transforms. Draw a
+    // visible, gently bobbing marker from each decoded fruit point instead.
+    for(size_t i=0;i<m_fruits.size();++i){
+        const auto& fruit=m_fruits[i];if(fruit.eaten)continue;
+        auto p=GetFruitCenter(fruit);float phase=m_globalTime*2.6f+float(i)*1.71f;
+        float pulse=1.0f+.08f*std::sin(phase*1.3f);
+        Renderer::DrawWorldSprite(SceneSprites::FRUIT,p.x,p.y+std::sin(phase)*5.0f,
+                                  64.0f*pulse,64.0f*pulse,{255,255,255,255},std::sin(phase)*.08f);
+    }
     const float flap=.65f+.35f*std::sin(m_globalTime*24);
     for(const auto& fly:m_flies)if(!fly.collected){Renderer::DrawWorldSprite(SceneSprites::PICKIE_WINGS,fly.basePos.x,fly.basePos.y,54,54*flap);Renderer::DrawWorldSprite(SceneSprites::PICKIE_BODY,fly.basePos.x,fly.basePos.y,54,54);}
     const auto& defs=NativeEvents::Definitions();

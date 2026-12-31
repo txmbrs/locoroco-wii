@@ -63,9 +63,14 @@ void Game::ResetLevel() {
 void Game::Update(float dt) {
     const auto& input = Input::GetState();
 
-    if (input.restartPressed) {
-        ResetLevel();
-        return;
+    if(input.restartHeld){
+        if(!m_restartTriggered){
+            m_restartHoldTime=std::min(1.0f,m_restartHoldTime+std::max(0.0f,dt));
+            if(m_restartHoldTime>=0.9f){m_restartTriggered=true;ResetLevel();return;}
+        }
+    }else{
+        m_restartHoldTime=0.0f;
+        m_restartTriggered=false;
     }
 
     if (m_state == STATE_VICTORY) return;

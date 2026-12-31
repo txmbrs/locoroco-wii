@@ -11,7 +11,7 @@ struct State {
     bool splitPressed = false;  // Wiimote 1 / B on press, GC B / Y
     bool mergeHold = false;     // hold Down / GC X
     bool pausePressed = false;  // Plus / GC Start
-    bool restartPressed = false;// Minus / GC Z
+    bool restartHeld = false;    // Hold Minus / GC Z to restart safely
     bool exitPressed = false;   // Home button -> exit to Wii menu
     bool dialogueNextPressed = false;
 };
