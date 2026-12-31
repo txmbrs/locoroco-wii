@@ -25,6 +25,7 @@ void Game::Init() {
 void Game::ResetLevel() {
     // 1. Safely clear old physics entities first to avoid dangling pointers into deleted b2World
     m_locos.clear();
+    m_splitBursts.clear();
     m_level.reset();
     m_world.reset();
 
@@ -103,6 +104,9 @@ void Game::Update(float dt) {
     }
 
     m_gameTime += dt;
+    for(auto& burst:m_splitBursts)burst.age+=dt;
+    m_splitBursts.erase(std::remove_if(m_splitBursts.begin(),m_splitBursts.end(),
+        [](const SplitBurst& burst){return burst.age>=.42f;}),m_splitBursts.end());
     m_splitCooldown = std::max(0.0f, m_splitCooldown - dt);
     // The opening is optional choreography, never an input lock. Any deliberate
     // player action takes over before tilt, jump charging or scripted impulses.
@@ -381,6 +385,7 @@ void Game::SplitLocos(bool intoWind) {
             newLocos.push_back(std::move(loco));
             continue;
         }
+        m_splitBursts.push_back({loco->GetOutline(),origin,0.0f});
         loco->DestroyPhysics();
         for (const auto& position : positions) {
             auto mini = std::make_unique<Loco>(m_world.get(), position.x, position.y, 1, m_level.get(),intoWind?.6f:1.0f);
@@ -502,6 +507,22 @@ void Game::Render() {
 
     // 3. Draw Collectibles (berries/fruits and pickies/flies ON TOP of the terrain!)
     m_level->DrawItems();
+
+    // Keep a fading parent silhouette through the first part of the split so
+    // the children read as one shape opening into several rather than popping in.
+    for(const auto& burst:m_splitBursts){
+        float t=std::clamp(burst.age/.42f,0.0f,1.0f);
+        float eased=t*t*(3.0f-2.0f*t);
+        float anticipation=std::clamp(t/.24f,0.0f,1.0f);
+        float collapse=1.0f-.18f*eased;
+        float sx=collapse*(1.0f-.10f*anticipation);
+        float sy=collapse*(1.0f+.08f*anticipation);
+        uint8_t alpha=static_cast<uint8_t>(170.0f*(1.0f-eased)*(1.0f-eased));
+        std::vector<LocoData::Vec2> ghost;ghost.reserve(burst.outline.size());
+        for(const auto& p:burst.outline)ghost.push_back({burst.origin.x+(p.x-burst.origin.x)*sx,
+                                                         burst.origin.y+(p.y-burst.origin.y)*sy});
+        Renderer::DrawWorldBlob(ghost,{247,186,29,alpha},{247,186,29,alpha});
+    }
 
     // 4. Draw Locos (Kulche rolls ON TOP of the ground, never buried under it!)
     float singing=m_state==STATE_PLAYING?Audio::SingingLevel():0.f;
