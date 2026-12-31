@@ -39,6 +39,13 @@ private:
     std::unique_ptr<b2World> m_world;
     std::unique_ptr<Level> m_level;
     std::vector<std::unique_ptr<Loco>> m_locos;
+    struct SplitBurst {
+        std::vector<LocoData::Vec2> outline;
+        LocoData::Vec2 origin{};
+        std::vector<LocoData::Vec2> targets;
+        float age=0.0f;
+    };
+    std::vector<SplitBurst> m_splitBursts;
 
     float m_gravAngle = 0.0f;
     float m_maxAngle = 0.785398163f; // 45 degrees, selected by the user

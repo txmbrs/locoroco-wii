@@ -336,7 +336,7 @@ void Loco::Draw(float singing) {
 
     float morph = 1.0f;
     if (m_mergeMorphTime > 0.0f && m_mergeOutline.size() == points.size()) {
-        morph = 1.0f - m_mergeMorphTime / 0.26f;
+        morph = 1.0f - m_mergeMorphTime / 0.36f;
         morph = morph * morph * (3.0f - 2.0f * morph);
         for (size_t i = 0; i < points.size(); ++i) {
             points[i].x = m_mergeOutline[i].x + (points[i].x - m_mergeOutline[i].x) * morph;
@@ -344,6 +344,18 @@ void Loco::Draw(float singing) {
         }
         centerX = m_mergeStartCenter.x + (centerX - m_mergeStartCenter.x) * morph;
         centerY = m_mergeStartCenter.y + (centerY - m_mergeStartCenter.y) * morph;
+    }
+    float splitScale=1.0f;
+    if(m_splitMorphDuration>0){
+        float t=std::clamp((m_nativeClock-m_splitMorphStart-.10f)/m_splitMorphDuration,0.0f,1.0f);
+        float eased=t*t*(3.0f-2.0f*t);
+        splitScale=.04f+.96f*eased;
+        for(auto& p:points){
+            p.x=m_splitOrigin.x+(p.x-m_splitOrigin.x)*splitScale;
+            p.y=m_splitOrigin.y+(p.y-m_splitOrigin.y)*splitScale;
+        }
+        centerX=m_splitOrigin.x+(centerX-m_splitOrigin.x)*splitScale;
+        centerY=m_splitOrigin.y+(centerY-m_splitOrigin.y)*splitScale;
     }
     // Render the outside of the skin fixtures, not their centers. Sample the
     // rounded offset at each corner so Chaikin smoothing cannot shrink away
@@ -354,7 +366,7 @@ void Loco::Draw(float singing) {
         float a=std::atan2(-(p.x-prev.x),p.y-prev.y);
         float b=std::atan2(-(next.x-p.x),next.y-p.y);
         float turn=std::remainder(b-a,2.0f*M_PI);
-        float radius=m_perimBodies[i]->GetFixtureList()->GetShape()->m_radius*INV_PHYSICS_SCALE*m_growthVisualScale;
+        float radius=m_perimBodies[i]->GetFixtureList()->GetShape()->m_radius*INV_PHYSICS_SCALE*m_growthVisualScale*splitScale;
         if(morph<1.0f && m_mergeStartSkinRadius>0.0f)
             radius=m_mergeStartSkinRadius+(radius-m_mergeStartSkinRadius)*morph;
         float x=std::cos(a)*radius,y=std::sin(a)*radius;
@@ -370,7 +382,7 @@ void Loco::Draw(float singing) {
 
     // PSP features grow more slowly than body area. Scaling every facial part
     // by sqrt(population) produced enormous eyes and a different silhouette.
-    float faceScale=std::pow(float(m_size),.15f)*m_spawnScale*m_growthVisualScale;
+    float faceScale=std::pow(float(m_size),.15f)*m_spawnScale*m_growthVisualScale*splitScale;
     if(morph<1)faceScale=m_mergeStartFaceScale+(faceScale-m_mergeStartFaceScale)*morph;
     float cosine=std::cos(m_visualRotation),sine=std::sin(m_visualRotation),topExtent=0;
     for(auto p:points)topExtent=std::max(topExtent,(p.x-centerX)*sine-(p.y-centerY)*cosine);
@@ -397,6 +409,12 @@ std::vector<LocoData::Vec2> Loco::GetOutline() const {
         const auto& p = body->GetPosition(); result.push_back({p.x * INV_PHYSICS_SCALE, p.y * INV_PHYSICS_SCALE});
     }
     return result;
+}
+
+void Loco::AnimateSplitFrom(const LocoData::Vec2& origin,float duration){
+    m_splitOrigin=origin;
+    m_splitMorphStart=m_nativeClock;
+    m_splitMorphDuration=std::max(.05f,duration);
 }
 
 void Loco::AnimateFromOutline(std::vector<LocoData::Vec2> points, const LocoData::Vec2& center, float faceScale, float skinRadius) {
@@ -433,7 +451,7 @@ void Loco::AnimateFromOutline(std::vector<LocoData::Vec2> points, const LocoData
         auto a = hull[edge], b = hull[(edge + 1) % hull.size()];
         m_mergeOutline.push_back({a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t});
     }
-    m_mergeStartCenter = center; m_mergeStartFaceScale = faceScale; m_mergeMorphTime = 0.26f;
+    m_mergeStartCenter = center; m_mergeStartFaceScale = faceScale; m_mergeMorphTime = 0.36f;
 }
 
 void Loco::ApplyJump(float strength) {

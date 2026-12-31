@@ -25,6 +25,7 @@ void Game::Init() {
 void Game::ResetLevel() {
     // 1. Safely clear old physics entities first to avoid dangling pointers into deleted b2World
     m_locos.clear();
+    m_splitBursts.clear();
     m_level.reset();
     m_world.reset();
 
@@ -103,6 +104,9 @@ void Game::Update(float dt) {
     }
 
     m_gameTime += dt;
+    for(auto& burst:m_splitBursts)burst.age+=dt;
+    m_splitBursts.erase(std::remove_if(m_splitBursts.begin(),m_splitBursts.end(),
+        [](const SplitBurst& burst){return burst.age>=.72f;}),m_splitBursts.end());
     m_splitCooldown = std::max(0.0f, m_splitCooldown - dt);
     // The opening is optional choreography, never an input lock. Any deliberate
     // player action takes over before tilt, jump charging or scripted impulses.
@@ -164,7 +168,7 @@ void Game::Update(float dt) {
     m_mergeEffect=std::max(0.0f,m_mergeEffect-dt);
     m_mergeFlash=std::max(0.0f,m_mergeFlash-dt);
     if(input.mergeHold && m_locos.size()>1 && m_splitCooldown<=0.0f) {
-        if(m_mergeEffect<=0.0f)m_mergeFlash=1.0f;
+        if(m_mergeEffect<=0.0f)m_mergeFlash=.08f;
         m_mergeEffect=.25f;
         m_callCooldown-=dt;
         if(m_callCooldown<=0.0f) {
@@ -381,9 +385,11 @@ void Game::SplitLocos(bool intoWind) {
             newLocos.push_back(std::move(loco));
             continue;
         }
+        m_splitBursts.push_back({loco->GetOutline(),origin,positions,0.0f});
         loco->DestroyPhysics();
         for (const auto& position : positions) {
             auto mini = std::make_unique<Loco>(m_world.get(), position.x, position.y, 1, m_level.get(),intoWind?.6f:1.0f);
+            mini->AnimateSplitFrom(origin);
             mini->ApplyImpulse(velocity.x, velocity.y);
             mini->OpenMouth(0.5f);
             newLocos.push_back(std::move(mini));
@@ -501,6 +507,41 @@ void Game::Render() {
 
     // 3. Draw Collectibles (berries/fruits and pickies/flies ON TOP of the terrain!)
     m_level->DrawItems();
+
+    // A fading parent silhouette, compressing ring and spokes keep the full
+    // split readable while the children emerge from the shared centre.
+    for(const auto& burst:m_splitBursts){
+        float phase=std::clamp(burst.age/.72f,0.0f,1.0f);
+        float anticipation=std::clamp(burst.age/.12f,0.0f,1.0f);
+        float spread=std::clamp((burst.age-.10f)/.55f,0.0f,1.0f);
+        float eased=spread*spread*(3.0f-2.0f*spread);
+        float squeeze=std::sin(anticipation*3.14159265f)*.16f;
+        float collapse=1.0f-.18f*eased;
+        float sx=collapse*(1.0f-squeeze),sy=collapse*(1.0f+squeeze*.7f);
+        float fade=std::clamp((.72f-phase)/.62f,0.0f,1.0f);
+        uint8_t ghostAlpha=static_cast<uint8_t>(170.0f*fade*fade);
+        std::vector<LocoData::Vec2> ghost;ghost.reserve(burst.outline.size());
+        for(const auto& p:burst.outline)ghost.push_back({burst.origin.x+(p.x-burst.origin.x)*sx,
+                                                         burst.origin.y+(p.y-burst.origin.y)*sy});
+        Renderer::DrawWorldBlob(ghost,{247,186,29,ghostAlpha},{255,224,142,ghostAlpha});
+
+        float ringRadius=18.0f+245.0f*eased;
+        uint8_t ringAlpha=static_cast<uint8_t>(190.0f*(1.0f-eased));
+        constexpr int segments=20;
+        for(int i=0;i<segments;++i){
+            float a0=6.283185307f*i/segments,a1=6.283185307f*(i+1)/segments;
+            LocoData::Vec2 a{burst.origin.x+std::cos(a0)*ringRadius,burst.origin.y+std::sin(a0)*ringRadius};
+            LocoData::Vec2 b{burst.origin.x+std::cos(a1)*ringRadius,burst.origin.y+std::sin(a1)*ringRadius};
+            Renderer::DrawWorldLine(a,b,7.0f,{255,245,197,ringAlpha});
+        }
+        uint8_t spokeAlpha=static_cast<uint8_t>(ringAlpha*.72f);
+        for(const auto& target:burst.targets){
+            float dx=target.x-burst.origin.x,dy=target.y-burst.origin.y,length=std::hypot(dx,dy);
+            if(length<1.0f)continue;
+            float reach=std::min(length,245.0f)*eased+18.0f;
+            Renderer::DrawWorldLine(burst.origin,{burst.origin.x+dx*reach/length,burst.origin.y+dy*reach/length},4.0f,{255,255,255,spokeAlpha});
+        }
+    }
 
     // 4. Draw Locos (Kulche rolls ON TOP of the ground, never buried under it!)
     float singing=m_state==STATE_PLAYING?Audio::SingingLevel():0.f;
